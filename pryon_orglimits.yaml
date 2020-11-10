@@ -1,0 +1,13 @@
+domain: pryon_ratelimit_orgs
+descriptors:
+  - key: org
+    rate_limit:
+      unit: minute
+      # limit an org to 400 r/min
+      requests_per_unit: 400
+    descriptors:
+      - key: subject
+        rate_limit:
+          unit: minute
+          # limit an individual subject within an org to 200 r/min
+          requests_per_unit: 200
