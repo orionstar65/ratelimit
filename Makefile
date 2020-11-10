@@ -94,3 +94,6 @@ docker_image: docker_tests
 docker_push: docker_image
 	docker push $(IMAGE):$(VERSION)
 
+.PHONY: docker_pryon
+docker_pryon:
+	docker build . -t $(IMAGE):$(VERSION)
