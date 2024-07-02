@@ -1,29 +1,33 @@
+image: python:2.7.15
 
 pipelines:
-    default:
-        - step:
-              name: Unit Tests - golang
-              image: lukesiler/gcloud-sdk-plus:v0.4.0
-              size: 2x
-              script:
-                  - make compile
-                  - make test
-        - step:
-            name: Build ratelimit container image
-            image: docker.io/google/cloud-sdk:latest
-            caches:
-                - docker
-            services:
-                - docker
-            script:
-                # use standard docker-build.sh from docker-images repo
-                - git clone "git@bitbucket.org:pryoninc/docker-images.git" docker-images
-                - ./pryon-docker-build.sh
-    custom:
-        try-this:
-            - step:
-                  name: Try this
-                  image: lukesiler/gcloud-sdk-plus:v0.4.0
-                  script:
-                      - export CLOUDSDK_CORE_PROJECT="operations-214718"
-                      - gcloud beta emulators datastore start --no-store-on-disk
+  default:
+    - step:
+        name: Unit Tests - golang
+        image: golang:1.22.3-bookworm
+        size: 2x
+        script:
+          - make compile
+          - make test
+    - step:
+        name: Build ratelimit container image
+        image:
+          name: docker.io/google/cloud-sdk:latest
+          username: _json_key_base64
+          password: $GCLOUD_API_KEYFILE
+        caches:
+          - docker
+        services:
+          - docker
+        script:
+          # use standard docker-build.sh from docker-images repo
+          - git clone "git@bitbucket.org:pryoninc/docker-images.git" docker-images
+          - ./pryon-docker-build.sh
+  custom:
+    try-this:
+      - step:
+          name: Try this
+          image: lukesiler/gcloud-sdk-plus:v0.4.0
+          script:
+            - export CLOUDSDK_CORE_PROJECT="operations-214718"
+            - gcloud beta emulators datastore start --no-store-on-disk
