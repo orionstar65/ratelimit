@@ -2,9 +2,10 @@ package common
 
 import (
 	"fmt"
-	"github.com/golang/protobuf/proto"
-	"github.com/stretchr/testify/assert"
 	"sync"
+
+	"github.com/stretchr/testify/assert"
+	"google.golang.org/protobuf/proto"
 
 	pb_struct_legacy "github.com/envoyproxy/go-control-plane/envoy/api/v2/ratelimit"
 	pb_struct "github.com/envoyproxy/go-control-plane/envoy/extensions/common/ratelimit/v3"

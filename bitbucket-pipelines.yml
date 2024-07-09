@@ -4,7 +4,7 @@ pipelines:
   default:
     - step:
         name: Unit Tests - golang
-        image: golang:1.22.3-bookworm
+        image: golang:1.22.5-bookworm
         size: 2x
         script:
           - make compile
