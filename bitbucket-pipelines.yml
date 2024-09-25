@@ -1,15 +1,25 @@
 image: python:2.7.15
 
-pipelines:
-  default:
-    - step:
+definitions:  # Define the common pipeline steps, individually w/ a yaml reference, so we can share the steps in the pipelines below
+  steps:
+    - step: &increment-build-version
+        name: Increment Build Version
+        image:
+            name: us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.1.0-master.1081
+            username: _json_key_base64
+            password: $GCLOUD_API_KEYFILE
+        script:
+            # Used to force in pipeline to pull all the tags which are not pulled by default.
+            - git fetch --tags
+            - make increment-build
+    - step: &unit-tests
         name: Unit Tests - golang
-        image: golang:1.22.5-bookworm
+        image: golang:1.23.1-bookworm
         size: 2x
         script:
           - make compile
           - make test
-    - step:
+    - step: &build-ratelimit
         name: Build ratelimit container image
         image:
           name: docker.io/google/cloud-sdk:latest
@@ -20,14 +30,15 @@ pipelines:
         services:
           - docker
         script:
-          # use standard docker-build.sh from docker-images repo
-          - git clone "git@bitbucket.org:pryoninc/docker-images.git" docker-images
-          - ./pryon-docker-build.sh
-  custom:
-    try-this:
-      - step:
-          name: Try this
-          image: lukesiler/gcloud-sdk-plus:v0.4.0
-          script:
-            - export CLOUDSDK_CORE_PROJECT="operations-214718"
-            - gcloud beta emulators datastore start --no-store-on-disk
+          - IMAGES=ratelimit DOCKER_ENDPOINT=us-docker.pkg.dev DOCKER_BUILDKIT=0 build-system/docker-build.sh
+
+pipelines:
+    branches:
+        main:
+            - step: *increment-build-version
+            - parallel:
+                - step: *build-ratelimit
+    pull-requests:
+        '**': #Run these steps when a PR is created, or a commit is made to a branch w/ an open PR.
+            - step: *unit-tests
+            - step: *build-ratelimit

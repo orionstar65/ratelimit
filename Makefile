@@ -32,6 +32,19 @@ redis.conf:
 redis-per-second.conf:
 	echo "$$REDIS_PER_SECOND_STUNNEL" >> $@
 
+.PHONY: show-tags
+show-tags:
+	@git fetch --tags
+	@git tag | grep -v origin | sort -V
+
+.PHONY: version
+version:
+	build-system/set-version.sh
+
+.PHONY: increment-build
+increment-build:
+	build-system/increment-build.sh
+
 .PHONY: bootstrap_redis_tls
 bootstrap_redis_tls: redis.conf redis-per-second.conf
 	openssl req -new -newkey rsa:4096 -days 365 -nodes -x509 \
