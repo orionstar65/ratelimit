@@ -8,3 +8,5 @@ key.pem
 private.pem
 redis-per-second.conf
 redis.conf
+ui-gcloud.json
+build-system/gcloud.json

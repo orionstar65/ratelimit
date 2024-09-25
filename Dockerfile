@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 golang:1.22.5-alpine AS builder
+FROM --platform=linux/amd64 golang:1.23.1-alpine AS builder
 WORKDIR /ratelimit
 
 ENV GOPROXY=https://proxy.golang.org
