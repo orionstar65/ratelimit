@@ -5,7 +5,7 @@ definitions:  # Define the common pipeline steps, individually w/ a yaml referen
     - step: &increment-build-version
         name: Increment Build Version
         image:
-            name: us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.1.0-master.1081
+            name: us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.6.0-main.1158
             username: _json_key_base64
             password: $GCLOUD_API_KEYFILE
         script:
