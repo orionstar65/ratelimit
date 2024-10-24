@@ -1,6 +1,6 @@
 module github.com/envoyproxy/ratelimit
 
-go 1.22.5
+go 1.23.1
 
 require (
 	github.com/alicebob/miniredis/v2 v2.11.4
