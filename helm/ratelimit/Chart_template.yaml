@@ -1,0 +1,10 @@
+apiVersion: v2
+name: ratelimit
+description: Pryon ratelimit service helm chart
+type: application
+version: ""
+appVersion: "0.0.1"
+dependencies:
+  - name: pryon-microservice
+    version: 0.0.19
+    repository: "oci://us-docker.pkg.dev/operations-214718/pryon-helm-charts"

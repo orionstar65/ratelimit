@@ -1,17 +1,44 @@
 image: python:2.7.15
-
+define: &google_cloud_sdk us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.7.0-main.1209
 definitions:  # Define the common pipeline steps, individually w/ a yaml reference, so we can share the steps in the pipelines below
   steps:
     - step: &increment-build-version
         name: Increment Build Version
         image:
-            name: us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.6.0-main.1158
+            name: *google_cloud_sdk
             username: _json_key_base64
             password: $GCLOUD_API_KEYFILE
         script:
             # Used to force in pipeline to pull all the tags which are not pulled by default.
             - git fetch --tags
             - make increment-build
+    - step: &build-helm
+          name: Build Helm
+          image:
+              name: *google_cloud_sdk
+              username: _json_key_base64
+              password: $GCLOUD_API_KEYFILE
+          artifacts:
+              - helm/*/Chart.lock
+              - helm/*/Chart.yaml
+              - helm/*/value.yaml
+              - helm/*/charts/*
+          script:
+              - echo "${GCLOUD_API_KEYFILE}" | base64 --decode --ignore-garbage > "gcloud-api-key.json"
+              - GOOGLE_APPLICATION_CREDENTIALS=gcloud-api-key.json
+              - export GOOGLE_APPLICATION_CREDENTIALS
+              - make helm
+    - step: &push-helm
+          name: Push Helm
+          image:
+              name: *google_cloud_sdk
+              username: _json_key_base64
+              password: $GCLOUD_API_KEYFILE
+          script:
+              - echo "${GCLOUD_API_KEYFILE}" | base64 --decode --ignore-garbage > "gcloud-api-key.json"
+              - GOOGLE_APPLICATION_CREDENTIALS=gcloud-api-key.json
+              - export GOOGLE_APPLICATION_CREDENTIALS
+              - make auth helm-push         
     - step: &unit-tests
         name: Unit Tests - golang
         image: golang:1.23.1-bookworm
@@ -38,7 +65,12 @@ pipelines:
             - step: *increment-build-version
             - parallel:
                 - step: *build-ratelimit
+                - step: *build-helm
+            - step: *push-helm 
     pull-requests:
         '**': #Run these steps when a PR is created, or a commit is made to a branch w/ an open PR.
             - step: *unit-tests
-            - step: *build-ratelimit
+            - parallel:
+              - step: *build-ratelimit
+              - step: *build-helm
+            - step: *push-helm

@@ -1,0 +1,184 @@
+image:
+  # -- Name of the container registry to use
+  registry: invalidRegistry
+  # -- Image to use for the deployment
+  repository: ratelimit
+  # -- Image tag to pull
+  tag: invalidTag
+fullnameOverride: int-ratelimit
+
+# -- Number of pods to deploy
+replicaCount: 1
+
+# -- ConfigMap to create for this deployment
+# Example:
+# configMap:
+#   data:
+#     key: value
+configMap:
+  data:
+    config.yaml: |-
+      ---
+      domain: pryon_ratelimit
+      descriptors:
+        - key: org
+          rate_limit:
+            unit: minute
+            # limit an entire org
+            requests_per_unit: 800
+          descriptors:
+            - key: subject
+              rate_limit:
+                unit: minute
+                # limit an individual subject within an org
+                requests_per_unit: 600
+              descriptors:
+                - key: api
+                  rate_limit:
+                    unit: minute
+                    # limit an individual subject within an org
+                    requests_per_unit: 400
+            - key: api
+              rate_limit:
+                unit: minute
+                # limit an individual subject within an org
+                requests_per_unit: 600
+
+# -- Secret to create for this deployment
+# Example:
+# secret:
+#   type: Opaque
+#   data:
+#     key: |-
+#       hashedValue
+secret: {}
+
+# -- Number of revisions that are kept
+revisionHistoryLimit: 10
+
+service:
+  # -- Whether to register http rest port for the service
+  enableREST: true
+  # -- Whether to register grpc port for the service
+  enableGRPC: true
+
+ingress:
+  # -- List of gateways to use for the virtualService
+  gateways: []
+  # -- List of hosts to allow for the virtualService
+  # for http rest routes if none are provided "*" is used
+  # for grpc the fqdn of the service is used
+  hosts: []
+  # -- List of http REST routes to match on for the virtualService
+  HTTPRoutes:
+    - match:
+      - port: 8080
+  # -- List of GRPC routes to match on for the virtualService
+  GRPCRoutes:
+    - match:
+      - port: 8082
+
+# -- Additonal pod annotations
+podAnnotations: {}
+
+# -- LivenessProbe configuration
+livenessProbe: {}
+
+# -- ReadinessProbe configuration
+readinessProbe: {}
+
+resources:
+  # -- Resource limits to set for the pods
+  limits:
+    memory: 300Mi
+  # -- Resource requests to set for the pods
+  requests:
+    memory: 150Mi
+
+autoscaling:
+  # -- Whether to enable autoscaling
+  enabled: false
+
+podSecurityContext:
+  # -- Whether to enable podSecurityContext
+  enabled: false
+
+containerSecurityContext:
+  # -- Whether to enable containerSecurityContext
+  enabled: false
+
+# -- Command to run within the container
+command: ["/bin/sh", "-c"]
+
+# -- Args to pass to the command within the container
+args: ["mkdir -p /ratelimit/config && cp /data/ratelimit/config/config.yaml /ratelimit/config/config.yaml && cat /ratelimit/config/config.yaml &&  /bin/ratelimit"]
+
+# -- Additional podLabels
+podLabels: {}
+
+# -- affinity rules to use
+affinity: {}
+
+# -- NodeSelector to use to contstrain pods to certain nodes
+nodeSelector: {}
+
+# -- Tolerations to use when matching node taints during scheduling
+tolerations: []
+
+# -- scheduler to use during deployment
+schedulerName: ""
+
+# -- toplogySpreadConstraints to use when determining where to place pods during scheduling
+topologySpreadConstraints: []
+
+# -- UpdateStrategy to use when applying updates to the deployment
+updateStrategy:
+  type: RollingUpdate
+
+# -- Set pod priorityClassName to determine scheduling priority in relation to other pods
+priorityClassName: ""
+
+# -- Container hook configuration to use during lifecycle events
+lifecycleHooks: {}
+
+# -- Environment variables to set on the container
+serviceEnvVars:
+  - name: USE_STATSD
+    value: "false"
+  - name: LOG_LEVEL
+    value: "info"
+  - name: LOG_FORMAT
+    value: "json"
+  - name: REDIS_SOCKET_TYPE
+    value: "tcp"
+  - name: REDIS_URL
+    value: pryon-db-redis-master.pryon.svc.cluster.local:6379
+  - name: RUNTIME_ROOT
+    value: "/"
+  - name: RUNTIME_SUBDIRECTORY
+    value: "ratelimit"
+  - name: GRPC_PORT
+    value: "8082"
+
+# -- Name of configMap to load environment variables from
+extraEnvVarsConfigMap: ""
+
+# -- Name of secret to load environment variables from
+extraEnvVarsSecret: ""
+
+# -- List of volumes to attach to the pod
+extraVolumes:
+  - name: int-ratelimit-config
+    configMap:
+      name: int-ratelimit
+
+# -- List of volume mounts for the pod
+extraVolumeMounts:
+  - name: int-ratelimit-config
+    mountPath: /data/ratelimit/config
+    readOnly: true
+
+# -- List of init containers to run
+initContainers: []
+
+sidecar: {}

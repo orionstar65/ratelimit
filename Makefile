@@ -32,6 +32,10 @@ redis.conf:
 redis-per-second.conf:
 	echo "$$REDIS_PER_SECOND_STUNNEL" >> $@
 
+.PHONY: auth
+auth:	## Use GKE to authenticate with our helm repository 
+	gcloud auth application-default print-access-token | helm registry login -u oauth2accesstoken --password-stdin https://us-docker.pkg.dev
+
 .PHONY: show-tags
 show-tags:
 	@git fetch --tags
@@ -110,3 +114,19 @@ docker_push: docker_image
 .PHONY: docker_pryon
 docker_pryon:
 	docker build . -t $(IMAGE):$(VERSION)
+
+.PHONY: helm-clean
+helm-clean:
+	@cd helm; make clean
+.PHONY: helm-version
+helm-version:
+	@cd helm; make version
+.PHONY: helm-build
+helm-build:
+	@cd helm; make build
+.PHONY: helm-push
+helm-push:
+	@cd helm; make push
+.PHONY: helm
+helm: auth
+	@cd helm; make version build

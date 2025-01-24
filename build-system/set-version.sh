@@ -79,6 +79,9 @@ if [ -n "${BITBUCKET_BRANCH}" ]; then
     BRANCH="${BITBUCKET_BRANCH}"
 fi
 
+# Ensure branch is lowercase for downstream use
+BRANCH=$(echo $BRANCH | tr '[:upper:]' '[:lower:]')
+
 # For release branches strip off the prefix for 'release/'
 BRANCH=${BRANCH#"release/"}
 
@@ -120,6 +123,24 @@ else
     # Local build is always tagged "workstation-build" for simplicity and clarity.  To activate, just rebuild and delete pod(s).
     DOCKER_TAG=workstation-build
 fi
+
+if [ -n "${BITBUCKET_BUILD_NUMBER}" ]; then
+    # Helm pipelines will follow two paths so we can GC the artifact registry based on the '-fork' part of the version for feature branches, both local and pipeline
+    if [ "${BRANCH}" != "main" ] && [[ ${BRANCH} != rel-* ]]; then
+        # Helm does not like symbols in the 'alpha tag' part of the version so strip them out
+        SEMVER_PRERELEASE_NO_SYMBOLS=${SEMVER_PRERELEASE//[^[:alnum:]]/}
+        HELM_TAG=${SEMVER3}-${SEMVER_PRERELEASE_NO_SYMBOLS}
+    else
+        # Helm only takes a SemVer with MAJOR.MINOR.PATCH-ALPHA format
+        HELM_TAG=${SEMVER3}-${SEMVER_BUILD}
+    fi
+else
+    # Helm does not like symbols in the 'alpha tag' part of the version so strip them out
+    SEMVER_PRERELEASE_NO_SYMBOLS=${SEMVER_PRERELEASE//[^[:alnum:]]/}
+    HELM_TAG=${SEMVER3}-${SEMVER_PRERELEASE_NO_SYMBOLS}
+fi
+# Compute version without 'v' prefix that is on the git tag
+BUILD_VERSION=${GIT_TAG_VER#"v"}
 
 if [ -z "${BASE_REPO_NAME}" ]; then
     echo "FAILED to set BASE_REPO_NAME=${BASE_REPO_NAME}"
