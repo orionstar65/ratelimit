@@ -6,5 +6,5 @@ version: ""
 appVersion: "0.0.1"
 dependencies:
   - name: pryon-microservice
-    version: 0.0.19
+    version: 0.48.0-1386
     repository: "oci://us-docker.pkg.dev/operations-214718/pryon-helm-charts"
