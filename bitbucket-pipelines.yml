@@ -56,9 +56,13 @@ definitions:  # Define the common pipeline steps, individually w/ a yaml referen
           - docker
         services:
           - docker
+        artifacts: [vulnscan/*]
         script:
           - IMAGES=ratelimit DOCKER_ENDPOINT=us-docker.pkg.dev DOCKER_BUILDKIT=0 build-system/docker-build.sh
-
+        after-script:
+          - pipe: "docker://us-docker.pkg.dev/operations-214718/pryon/vulnscan:0.1.0"
+            variables:
+              IMAGE_NAME: $(cat image_path)
 pipelines:
     branches:
         "{main,release/*}":
