@@ -127,9 +127,13 @@ build_and_push_docker() {
         # dump our image path so that we can scan it with trivy.
         echo ${IMAGE_PATH} > image_path
 
-        # Additionally tags most recent build with "latest"
         if [ "${BRANCH}" == "main" ]; then
+            # Tag most recent main branch build with "latest"
             LATEST_IMAGE_PATH="${DOCKER_ENDPOINT}${IMAGE_PATH_PREFIX}:latest"
+            gcloud artifacts docker tags add "${IMAGE_PATH}" "${LATEST_IMAGE_PATH}"
+        elif [ $IS_RELEASE_BRANCH -eq 1 ]; then
+            # Tag most recent release branch build with <branch>-latest. $BRANCH will have the "release/" portion stripped away.
+            LATEST_IMAGE_PATH="${DOCKER_ENDPOINT}${IMAGE_PATH_PREFIX}:${BRANCH}-latest"
             gcloud artifacts docker tags add "${IMAGE_PATH}" "${LATEST_IMAGE_PATH}"
         fi
     else

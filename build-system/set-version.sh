@@ -82,6 +82,11 @@ fi
 # Ensure branch is lowercase for downstream use
 BRANCH=$(echo $BRANCH | tr '[:upper:]' '[:lower:]')
 
+IS_RELEASE_BRANCH=0
+if [[ "${BRANCH}" = release/* ]]; then
+    IS_RELEASE_BRANCH=1
+fi
+
 # For release branches strip off the prefix for 'release/'
 BRANCH=${BRANCH#"release/"}
 
@@ -171,6 +176,7 @@ fi
 BUILD_VERSION=${GIT_TAG_VER#"v"}
 
 export BASE_REPO_NAME
+export IS_RELEASE_BRANCH
 export BRANCH
 export REPO
 export SEMVER4
