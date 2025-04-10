@@ -61,7 +61,7 @@ definitions:  # Define the common pipeline steps, individually w/ a yaml referen
 
 pipelines:
     branches:
-        main:
+        "{main,release/*}":
             - step: *increment-build-version
             - parallel:
                 - step: *build-ratelimit
