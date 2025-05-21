@@ -1,5 +1,5 @@
 image: python:2.7.15
-define: &google_cloud_sdk us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.7.0-main.1209
+define: &google_cloud_sdk us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.20.0-main.1261
 definitions:  # Define the common pipeline steps, individually w/ a yaml reference, so we can share the steps in the pipelines below
   steps:
     - step: &increment-build-version
@@ -41,7 +41,10 @@ definitions:  # Define the common pipeline steps, individually w/ a yaml referen
               - make auth helm-push         
     - step: &unit-tests
         name: Unit Tests - golang
-        image: golang:1.23.1-bookworm
+        image:
+              name: *google_cloud_sdk
+              username: _json_key_base64
+              password: $GCLOUD_API_KEYFILE
         size: 2x
         script:
           - make compile
@@ -49,7 +52,7 @@ definitions:  # Define the common pipeline steps, individually w/ a yaml referen
     - step: &build-ratelimit
         name: Build ratelimit container image
         image:
-          name: docker.io/google/cloud-sdk:latest
+          name: *google_cloud_sdk
           username: _json_key_base64
           password: $GCLOUD_API_KEYFILE
         caches:
