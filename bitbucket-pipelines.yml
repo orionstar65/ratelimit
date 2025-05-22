@@ -63,6 +63,9 @@ definitions:  # Define the common pipeline steps, individually w/ a yaml referen
         artifacts: [vulnscan/*]
         script:
           - IMAGES=ratelimit DOCKER_ENDPOINT=us-docker.pkg.dev DOCKER_BUILDKIT=0 build-system/docker-build.sh
+          - export SNYK_TOKEN=${SNYK_PLATFORM_SQUAD_TOKEN}
+          - export SNYK_ORG=${SNYK_PLATFORM_SQUAD_ORG_ID}
+          - snyk container test $(cat image_path) || true
         after-script:
           - pipe: "docker://us-docker.pkg.dev/operations-214718/pryon/vulnscan:0.1.0"
             variables:
