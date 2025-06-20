@@ -166,6 +166,12 @@ extraEnvVarsConfigMap: ""
 # -- Name of secret to load environment variables from
 extraEnvVarsSecret: ""
 
+# -- Pod Disruption Budget
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 50%
+  maxUnavailable: ""
+
 # -- List of volumes to attach to the pod
 extraVolumes:
   - name: int-ratelimit-config
