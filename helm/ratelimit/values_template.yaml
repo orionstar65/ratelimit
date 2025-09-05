@@ -149,12 +149,10 @@ serviceEnvVars:
     value: "info"
   - name: LOG_FORMAT
     value: "json"
-  - name: REDIS_TYPE
-    value: "cluster"
   - name: REDIS_SOCKET_TYPE
     value: "tcp"
   - name: REDIS_URL
-    value: pryon-db-redis-cluster.pryon.svc.cluster.local:6379
+    value: pryon-db-redis-master.pryon.svc.cluster.local:6379
   - name: RUNTIME_ROOT
     value: "/"
   - name: RUNTIME_SUBDIRECTORY
