@@ -57,7 +57,7 @@ if [ -z "${SEMVER_MINOR}" ]; then
     SEMVER_PATCH=${git_tag_patch}
 else
     # Support Release branch if SEMVER_MINOR is set
-    CUR_GIT_TAG=$(git tag -l "v${SEMVER_MAJOR}.${SEMVER_MINOR}.*" | tail -n1)
+    CUR_GIT_TAG=$(git tag -l "v${SEMVER_MAJOR}.${SEMVER_MINOR}.*" | sort -V | tail -n1)
     git_tag_patch=`echo $CUR_GIT_TAG | cut -d. -f3`
     git_tag_patch=`echo $CUR_GIT_TAG | cut -d. -f3`
     if [ "${git_tag_patch}" == "" ]; then
@@ -79,7 +79,7 @@ if [ -n "${BITBUCKET_BRANCH}" ]; then
     BRANCH="${BITBUCKET_BRANCH}"
 fi
 
-# Ensure branch is lowercase for downstream use
+# Convert branch to lowercase for downstream references
 BRANCH=$(echo $BRANCH | tr '[:upper:]' '[:lower:]')
 
 IS_RELEASE_BRANCH=0
@@ -144,6 +144,7 @@ else
     SEMVER_PRERELEASE_NO_SYMBOLS=${SEMVER_PRERELEASE//[^[:alnum:]]/}
     HELM_TAG=${SEMVER3}-${SEMVER_PRERELEASE_NO_SYMBOLS}
 fi
+
 # Compute version without 'v' prefix that is on the git tag
 BUILD_VERSION=${GIT_TAG_VER#"v"}
 
@@ -167,13 +168,14 @@ if [ -z "$DOCKER_TAG" ]; then
     echo "FAILED to set DOCKER_TAG=${DOCKER_TAG}"
     exit 1
 fi
+if [ -z "$HELM_TAG" ]; then
+    echo "FAILED to set HELM_TAG=${HELM_TAG}"
+    exit 1
+fi
 if [ -z "$GIT_TAG_VER" ]; then
     echo "FAILED to set GIT_TAG_VER=${GIT_TAG_VER}"
     exit 1
 fi
-
-# Compute version without 'v' prefix that is on the git tag
-BUILD_VERSION=${GIT_TAG_VER#"v"}
 
 export BASE_REPO_NAME
 export IS_RELEASE_BRANCH
@@ -181,14 +183,18 @@ export BRANCH
 export REPO
 export SEMVER4
 export DOCKER_TAG
+export HELM_TAG
 export GIT_TAG_VER
 export BUILD_VERSION
-msg "           PWD: ${PWD}"
-msg "BASE_REPO_NAME: ${BASE_REPO_NAME}"
-msg "   CUR_GIT_TAG: ${CUR_GIT_TAG}"
-msg "        BRANCH: ${BRANCH}"
-msg "          REPO: ${REPO}"
-msg "       SEMVER4: ${SEMVER4}"
-msg "    DOCKER_TAG: ${DOCKER_TAG}"
-msg "   GIT_TAG_VER: ${GIT_TAG_VER}"
-msg " BUILD_VERSION: ${BUILD_VERSION}"
+if [ -z $SET_VERSION_QUIET ]; then
+    msg "           PWD: ${PWD}"
+    msg "BASE_REPO_NAME: ${BASE_REPO_NAME}"
+    msg "   CUR_GIT_TAG: ${CUR_GIT_TAG}"
+    msg "        BRANCH: ${BRANCH}"
+    msg "          REPO: ${REPO}"
+    msg "       SEMVER4: ${SEMVER4}"
+    msg "    DOCKER_TAG: ${DOCKER_TAG}"
+    msg "      HELM_TAG: ${HELM_TAG}"
+    msg "   GIT_TAG_VER: ${GIT_TAG_VER}"
+    msg " BUILD_VERSION: ${BUILD_VERSION}"
+fi
