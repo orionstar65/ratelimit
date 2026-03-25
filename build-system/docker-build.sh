@@ -10,15 +10,16 @@
 # Exit if any of the intermediate steps fail
 set -e
 
+
 # https://support.atlassian.com/bitbucket-cloud/docs/run-docker-commands-in-bitbucket-pipelines/#Docker-BuildKit-restrictions
 export DOCKER_BUILDKIT=0
 export REGISTRY_WRITE_PORT=5443
 
 # Use Bash source if exists for source in bash, else fallback
 if [ -n "${BASH_SOURCE}" ]; then
-	SCRIPT_PATH=$(dirname $(realpath "${BASH_SOURCE[0]}"))
+    SCRIPT_PATH=$(dirname $(realpath "${BASH_SOURCE[0]}"))
 else
-	SCRIPT_PATH=$(dirname $(realpath "$0"))
+    SCRIPT_PATH=$(dirname $(realpath "$0"))
 fi
 
 check_return() {
@@ -97,9 +98,6 @@ build_and_push_docker() {
 
     msg "Dockerfile: ${dockerfile}, Image: ${target}:${DOCKER_TAG}"
 
-    gcloud auth print-access-token > ui-gcloud.json
-    GCLOUD_TOKEN=$(cat ui-gcloud.json)
-
     if [ "${DOCKER_ENDPOINT}" == "${GCR_ENDPOINT}" ]; then
         # Format for GCR repository
         IMAGE_PATH_PREFIX="/${GCLOUD_PROJECT:=operations-214718}/${target}"
@@ -108,18 +106,37 @@ build_and_push_docker() {
         IMAGE_PATH_PREFIX="/${GCLOUD_PROJECT:=operations-214718}/pryon/${target}"
     fi
 
+    # Initialize array to store Docker build arguments
+    declare -a dockerBuildArgs
+
+    # Specify Dockerfile path for the build
+    dockerBuildArgs+=("-f" "${dockerfile}")
+    # Ensure consistent architecture targeting across platforms
+    dockerBuildArgs+=("--platform" "linux/amd64")
+    # Track build metadata through Docker labels
+    dockerBuildArgs+=("--label" "dockerfile=${dockerfile}")     # Store source Dockerfile reference
+    dockerBuildArgs+=("--label" "built_at=$(date -u)")          # Record build timestamp in UTC
+    dockerBuildArgs+=("--label" "docker_tag=${DOCKER_TAG}")     # Capture target image tag
+    dockerBuildArgs+=("--label" "git_repo=${REPO}")             # Document source repository
+    dockerBuildArgs+=("--label" "git_branch=${BRANCH}")         # Track branch information
+    dockerBuildArgs+=("--label" "git_commit=$(git rev-parse HEAD)") # Store exact commit hash
+
+    # Some of the React image builds require the `GCLOUD_TOKEN` build argument.
+    # We use `SET_GCLOUD_TOKEN_BUILD_ARG` to tell this script to generate and add it
+    if [ -n "${SET_GCLOUD_TOKEN_BUILD_ARG}" ]; then
+        gcloud auth print-access-token > ui-gcloud.json
+        GCLOUD_TOKEN=$(cat ui-gcloud.json)
+        dockerBuildArgs+=("--build-arg" "GCLOUD_TOKEN=${GCLOUD_TOKEN}")
+    fi
+
     if [ -n "${BITBUCKET_BUILD_NUMBER}" ]; then
         IMAGE_PATH="${DOCKER_ENDPOINT}${IMAGE_PATH_PREFIX}:${DOCKER_TAG}"
+        
         # Bitbucket build
-        docker build -t ${IMAGE_PATH} -f "${dockerfile}" "${directory_context}" --platform linux/amd64 \
+        docker build -t "${IMAGE_PATH}" "${directory_context}" \
             --label image_path="${IMAGE_PATH}" \
-            --label dockerfile="${dockerfile}" \
             --label build_by=pipeline \
-            --label built_at="$(date -u)" \
-            --label docker_tag=${DOCKER_TAG} \
-            --label git_repo="${REPO}" \
-            --label git_branch="${BRANCH}" \
-            --label git_commit="$(git rev-parse HEAD)"
+            "${dockerBuildArgs[@]}"
         check_return
         docker push ${IMAGE_PATH}
         check_return
@@ -130,10 +147,13 @@ build_and_push_docker() {
         if [ "${BRANCH}" == "main" ]; then
             # Tag most recent main branch build with "latest"
             LATEST_IMAGE_PATH="${DOCKER_ENDPOINT}${IMAGE_PATH_PREFIX}:latest"
-            gcloud artifacts docker tags add "${IMAGE_PATH}" "${LATEST_IMAGE_PATH}"
-        elif [ $IS_RELEASE_BRANCH -eq 1 ]; then
+        elif [ -n "${IS_RELEASE_BRANCH}" ] && [ ${IS_RELEASE_BRANCH} -eq 1 ]; then
             # Tag most recent release branch build with <branch>-latest. $BRANCH will have the "release/" portion stripped away.
             LATEST_IMAGE_PATH="${DOCKER_ENDPOINT}${IMAGE_PATH_PREFIX}:${BRANCH}-latest"
+        fi
+
+        if [ -n "${LATEST_IMAGE_PATH}" ]; then
+            # Add the latest or ${BRANCH}-latest tag in GAR.
             gcloud artifacts docker tags add "${IMAGE_PATH}" "${LATEST_IMAGE_PATH}"
         fi
     else
@@ -143,16 +163,10 @@ build_and_push_docker() {
         docker build \
             -t "${IMAGE_PATH}" \
             -t "${LATEST_IMAGE_PATH}"\
-            -f "${dockerfile}" "${directory_context}" \
-            --platform linux/amd64 \
+            "${directory_context}" \
             --label image_path="${IMAGE_PATH}" \
-            --label dockerfile="${dockerfile}" \
             --label build_by="$(whoami)" \
-            --label built_at="$(date -u)" \
-            --label docker_tag=${DOCKER_TAG} \
-            --label git_repo="${REPO}" \
-            --label git_branch="${BRANCH}" \
-            --label git_commit="$(git rev-parse HEAD)"
+            "${dockerBuildArgs[@]}"
         check_return
         if [ "${SQUASH_IMAGE}" == "true" ]; then
             msg "Squashing the image layers"

@@ -1,5 +1,5 @@
 image: python:2.7.15
-define: &google_cloud_sdk us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.20.0-main.1261
+define: &google_cloud_sdk us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.41.0-main.1357
 definitions:  # Define the common pipeline steps, individually w/ a yaml reference, so we can share the steps in the pipelines below
   steps:
     - step: &increment-build-version
