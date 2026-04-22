@@ -96,7 +96,7 @@ if [ -n "${BITBUCKET_BUILD_NUMBER}" ]; then
 fi
 
 # setup prerelease value
-if [ "${BRANCH}" != "main" ] && [[ ${BRANCH} != rel-* ]]; then
+if [ "${BRANCH}" != "main" ] && [ "${IS_RELEASE_BRANCH}" -ne 1 ]; then
     SEMVER_PRERELEASE=fork.${BRANCH}
 else
     SEMVER_PRERELEASE=${BRANCH}
@@ -131,7 +131,7 @@ fi
 
 if [ -n "${BITBUCKET_BUILD_NUMBER}" ]; then
     # Helm pipelines will follow two paths so we can GC the artifact registry based on the '-fork' part of the version for feature branches, both local and pipeline
-    if [ "${BRANCH}" != "main" ] && [[ ${BRANCH} != rel-* ]]; then
+    if [ "${BRANCH}" != "main" ] && [[ "${IS_RELEASE_BRANCH}" -ne 1 ]]; then
         # Helm does not like symbols in the 'alpha tag' part of the version so strip them out
         SEMVER_PRERELEASE_NO_SYMBOLS=${SEMVER_PRERELEASE//[^[:alnum:]]/}
         HELM_TAG=${SEMVER3}-${SEMVER_PRERELEASE_NO_SYMBOLS}
