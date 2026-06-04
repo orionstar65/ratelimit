@@ -10,7 +10,6 @@
 # Exit if any of the intermediate steps fail
 set -e
 
-
 # https://support.atlassian.com/bitbucket-cloud/docs/run-docker-commands-in-bitbucket-pipelines/#Docker-BuildKit-restrictions
 export DOCKER_BUILDKIT=0
 export REGISTRY_WRITE_PORT=5443

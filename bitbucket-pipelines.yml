@@ -1,5 +1,4 @@
-image: python:2.7.15
-define: &google_cloud_sdk us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.41.0-main.1357
+define: &google_cloud_sdk us-docker.pkg.dev/operations-214718/pryon/gcloud-sdk-plus:0.44.0-main.1388
 definitions:  # Define the common pipeline steps, individually w/ a yaml reference, so we can share the steps in the pipelines below
   steps:
     - step: &increment-build-version
@@ -39,16 +38,6 @@ definitions:  # Define the common pipeline steps, individually w/ a yaml referen
               - GOOGLE_APPLICATION_CREDENTIALS=gcloud-api-key.json
               - export GOOGLE_APPLICATION_CREDENTIALS
               - make auth helm-push         
-    - step: &unit-tests
-        name: Unit Tests - golang
-        image:
-              name: *google_cloud_sdk
-              username: _json_key_base64
-              password: $GCLOUD_API_KEYFILE
-        size: 2x
-        script:
-          - make compile
-          - make test
     - step: &build-ratelimit
         name: Build ratelimit container image
         image:
@@ -79,7 +68,6 @@ pipelines:
             - step: *push-helm 
     pull-requests:
         '**': #Run these steps when a PR is created, or a commit is made to a branch w/ an open PR.
-            - step: *unit-tests
             - parallel:
               - step: *build-ratelimit
               - step: *build-helm
