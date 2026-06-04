@@ -35,6 +35,7 @@ msg() {
 
 # support all 5 parts of https://semver.org/
 # note that docker image tags do not support "+" so instead we'll use "-" as a separator between prerelease and metadata instead
+# Docker/OCI tags only allow [a-zA-Z0-9._-]; branch names may contain "/" (e.g. fix/foo) which must not appear in the tag or image references break
 # https://docs.docker.com/engine/reference/commandline/tag/
 # https://github.com/docker/distribution/issues/1201
 #
@@ -124,6 +125,8 @@ GIT_TAG_VER=v${SEMVER3}.${SEMVER_BUILD}
 # Otherwise, create images in local docker registry.
 if [ -n "${BITBUCKET_BUILD_NUMBER}" ]; then
     DOCKER_TAG=${SEMVER4}
+    # Sanitize: SEMVER_PRERELEASE embeds BRANCH; '/' and other chars are invalid in tags and break "registry/repo:tag".
+    DOCKER_TAG=$(printf '%s' "${DOCKER_TAG}" | sed 's/[^a-zA-Z0-9._-]/-/g' | tr -s '-' | sed 's/^-*//;s/-*$//')
 else
     # Local build is always tagged "workstation-build" for simplicity and clarity.  To activate, just rebuild and delete pod(s).
     DOCKER_TAG=workstation-build

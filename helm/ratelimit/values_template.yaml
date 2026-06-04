@@ -10,12 +10,15 @@ fullnameOverride: int-ratelimit
 # -- Number of pods to deploy
 replicaCount: 1
 
-# -- ConfigMap to create for this deployment
-# Example:
-# configMap:
-#   data:
-#     key: value
-configMap:
+# -- Left empty so the pryon-microservice library subchart does NOT render a
+# ConfigMap (it only renders one when configMap.data is set). The ratelimit
+# config lives under `ratelimitConfig` and is rendered by templates/configmap.yaml.
+# This key must still be present: the library reads .Values.configMap.data
+# unguarded, so removing it entirely causes a nil-pointer render error.
+configMap: {}
+
+# -- Ratelimit config rendered into a ConfigMap by templates/configmap.yaml.
+ratelimitConfig:
   data:
     config.yaml: |-
       ---
@@ -107,11 +110,15 @@ containerSecurityContext:
   # -- Whether to enable containerSecurityContext
   enabled: false
 
-# -- Command to run within the container
-command: ["/bin/sh", "-c"]
+# -- Command to run within the container.
+# Left empty so the upstream image's ENTRYPOINT (/bin/ratelimit) is used.
+# The upstream image is distroless and has NO shell, so a "/bin/sh -c ..."
+# wrapper cannot be used here. The config is mounted directly via a subPath
+# volumeMount (see extraVolumeMounts), so no init-container staging is needed.
+command: []
 
-# -- Args to pass to the command within the container
-args: ["mkdir -p /ratelimit/config && cp /data/ratelimit/config/config.yaml /ratelimit/config/config.yaml && cat /ratelimit/config/config.yaml &&  /bin/ratelimit"]
+# -- Args to pass to the command within the container.
+args: []
 
 # -- Additional podLabels
 podLabels: {}
@@ -174,17 +181,25 @@ podDisruptionBudget:
 
 # -- List of volumes to attach to the pod
 extraVolumes:
-  - name: int-ratelimit-config
+  # Ratelimit config, rendered by templates/configmap.yaml.
+  - name: ratelimit-config
     configMap:
       name: int-ratelimit
 
-# -- List of volume mounts for the pod
+# -- List of volume mounts for the pod (main container).
+# A subPath mount projects config.yaml as a plain file (no ConfigMap symlink
+# farm), giving ratelimit a clean config dir. ratelimit loads config from
+# <RUNTIME_ROOT>/<RUNTIME_SUBDIRECTORY>/config, i.e. /ratelimit/config given
+# RUNTIME_ROOT=/ and RUNTIME_SUBDIRECTORY=ratelimit (see serviceEnvVars).
+# NOTE: subPath mounts do not receive ConfigMap updates without a pod restart.
 extraVolumeMounts:
-  - name: int-ratelimit-config
-    mountPath: /data/ratelimit/config
-    readOnly: true
+  - name: ratelimit-config
+    mountPath: /ratelimit/config/config.yaml
+    subPath: config.yaml
 
-# -- List of init containers to run
+# -- List of init containers to run.
+# None needed: the config is mounted directly via the subPath volumeMount
+# above, so the distroless image (no shell) requires no staging step.
 initContainers: []
 
 sidecar: {}

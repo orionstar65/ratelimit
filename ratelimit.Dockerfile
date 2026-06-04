@@ -1,25 +1,25 @@
-FROM --platform=linux/amd64 golang:1.25.5-alpine AS builder
-WORKDIR /ratelimit
+# See https://console.chainguard.dev/org/pryoninc.com/images/public/image/envoy-ratelimit-fips/versions?authRefresh=done
+FROM --platform=linux/amd64 us-docker.pkg.dev/operations-214718/chainguarddirect/pryoninc.com/envoy-ratelimit-fips:v0.0.0_git20260602 AS upstream
 
-ENV GOPROXY=https://proxy.golang.org
-COPY go.mod go.sum /ratelimit/
-RUN go mod download
+# See https://console.chainguard.dev/org/pryoninc.com/images/public/image/busybox-fips/versions
+FROM --platform=linux/amd64 us-docker.pkg.dev/operations-214718/chainguarddirect/pryoninc.com/busybox-fips:v1.37
 
-COPY src src
-COPY script script
+USER root
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /go/bin/ratelimit -ldflags="-w -s" -v github.com/envoyproxy/ratelimit/src/service_cmd
-
-FROM --platform=linux/amd64 alpine:3.23.3 AS final
-
-RUN apk update && apk --no-cache add ca-certificates \
-  && apk upgrade
-
-# Add pryong group and pryon user so services do not run as root
+# Add pryong group and pryon user so the service does not run as root.
 RUN addgroup -S pryong \
   && adduser -S pryon -G pryong -h /pryon \
   && mkdir -p /ratelimit/config \
   && chmod a+rwx /ratelimit /ratelimit/config
 
-COPY --from=builder /go/bin/ratelimit /bin/ratelimit
+# Copy the ratelimit executable from the upstream image.
+COPY --chown=pryon:pryong --from=upstream /bin/ratelimit /bin/ratelimit
+
 USER pryon
+
+# Start the ratelimit executable. Configuration is supplied at runtime by the
+# Helm chart: the config is staged into /ratelimit/config (emptyDir) by the
+# stage-config init container, and RUNTIME_ROOT=/ + RUNTIME_SUBDIRECTORY=ratelimit
+# point ratelimit at /ratelimit/config/config.yaml. See
+# helm/ratelimit/values_template.yaml.
+ENTRYPOINT ["/bin/ratelimit"]
